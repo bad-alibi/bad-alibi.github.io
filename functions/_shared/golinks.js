@@ -80,6 +80,15 @@ export const CONFIG = {
     },
     "bridal": {
       "url": "https://www.amazon.com/dp/B0CR79HY77"
+    },
+    "christmasrecipe": {
+      "url": "https://www.amazon.com/dp/B0CYC5YS6D"
+    },
+    "christmas-recipe": {
+      "url": "https://www.amazon.com/dp/B0CYC5YS6D"
+    },
+    "sugar-crash": {
+      "url": "https://play.google.com/store/apps/details?id=com.badalibi.sugarcrash"
     }
   }
 };
