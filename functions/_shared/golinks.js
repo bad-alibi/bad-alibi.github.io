@@ -288,6 +288,45 @@ async function handleStats(request, env, config, store, url) {
   return new Response(JSON.stringify({ timezone: tz, from, to, group, rows: data }, null, 2), { headers: { ...headers, 'content-type': 'application/json; charset=utf-8' } });
 }
 
+
+const FALLBACK_404_HTML = `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page not found | Bad Alibi Books &amp; Apps</title>
+</head><body>
+<h1>Page not found</h1>
+<p>The page you're looking for isn't here.</p>
+<p><a href="/">Home</a> · <a href="/books">Shop Books</a> · <a href="/apps">Explore Apps</a></p>
+</body></html>
+`;
+
+async function notFoundResponse(request, env) {
+  const headers = {
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'private, no-store, max-age=0',
+    'referrer-policy': 'no-referrer',
+    'x-robots-tag': 'noindex, nofollow'
+  };
+  if (request && request.method === 'HEAD') {
+    return new Response(null, { status: 404, headers });
+  }
+  let body = FALLBACK_404_HTML;
+  if (env && env.ASSETS && typeof env.ASSETS.fetch === 'function' && request) {
+    try {
+      const asset = await env.ASSETS.fetch(new Request(new URL('/404.html', request.url)));
+      if (asset && asset.ok) {
+        body = await asset.text();
+        const ct = asset.headers && asset.headers.get('content-type');
+        if (ct) headers['content-type'] = ct;
+      }
+    } catch (err) {
+      console.error('golinks: failed to load 404.html', err && err.message);
+    }
+  }
+  return new Response(body, { status: 404, headers });
+}
+
 // ---------- main entry ----------
 // handleGo(request, env, ctx, config) -> Response | null (null = path not under prefix)
 export async function handleGo(request, env, ctx, config, options = {}) {
@@ -312,18 +351,20 @@ export async function handleGo(request, env, ctx, config, options = {}) {
   } else {
     // Never echo arbitrary user input into storage: unknown slugs share one bucket.
     slugKey = parsed.kind === 'index' ? '_index' : '_unknown';
-    destination = config.fallback;
+    destination = null;
   }
 
-  const response = new Response(null, {
-    status: 302,
-    headers: {
-      location: destination,
-      'cache-control': 'private, no-store, max-age=0',
-      'referrer-policy': 'no-referrer',
-      'x-robots-tag': 'noindex, nofollow'
-    }
-  });
+  const response = destination
+    ? new Response(null, {
+        status: 302,
+        headers: {
+          location: destination,
+          'cache-control': 'private, no-store, max-age=0',
+          'referrer-policy': 'no-referrer',
+          'x-robots-tag': 'noindex, nofollow'
+        }
+      })
+    : await notFoundResponse(request, env);
 
   if (request.method === 'GET' && store) {
     const record = {
