@@ -13,7 +13,7 @@ export const CONFIG = {
       "url": "https://www.amazon.com/dp/B0FJG4WTVV"
     },
     "benny": {
-      "url": "https://www.amazon.com/dp/B0DFR22QZL"
+      "url": "https://www.amazon.com/dp/B0DFTK9FBR"
     },
     "nighty": {
       "url": "https://www.amazon.com/dp/B0FKTPV2JV"
