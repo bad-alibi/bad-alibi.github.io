@@ -40,8 +40,7 @@ export const CONFIG = {
       "url": "https://www.amazon.com/dp/B0CLH4Z7D6"
     },
     "mars": {
-      "url": "https://www.amazon.com/dp/B0FF3BV1L4",
-      "noindex": true
+      "url": "https://www.amazon.com/dp/B0FF3BV1L4"
     },
     "sugarcrash": {
       "url": "https://play.google.com/store/apps/details?id=com.badalibi.sugarcrash"
@@ -71,12 +70,10 @@ export const CONFIG = {
       "url": "https://www.amazon.com/dp/B0CYPT2DG4"
     },
     "reunited": {
-      "url": "https://www.amazon.com/dp/B0DCTXXHMK",
-      "noindex": true
+      "url": "https://www.amazon.com/dp/B0DCTXXHMK"
     },
     "mars-kindle": {
-      "url": "https://www.amazon.com/dp/B0FF1TD5TY",
-      "noindex": true
+      "url": "https://www.amazon.com/dp/B0FF1TD5TY"
     },
     "christmas": {
       "url": "https://www.amazon.com/dp/B0FLY7W6MX"
@@ -138,9 +135,6 @@ export function validateConfig(config) {
     let u;
     try { u = new URL(entry && entry.url); } catch { errors.push(`slug "${slug}": url is not absolute`); continue; }
     if (u.protocol !== 'https:') errors.push(`slug "${slug}": url must be https`);
-    if (entry && 'noindex' in entry && typeof entry.noindex !== 'boolean') {
-      errors.push(`slug "${slug}": noindex must be a boolean`);
-    }
   }
   return errors;
 }
@@ -350,26 +344,26 @@ export async function handleGo(request, env, ctx, config, options = {}) {
     return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   }
 
-  let slugKey, destination, noindex = false;
+  let slugKey, destination;
   if (parsed.kind === 'slug' && Object.prototype.hasOwnProperty.call(config.links, parsed.slug)) {
     slugKey = parsed.slug;
     destination = config.links[parsed.slug].url;
-    noindex = config.links[parsed.slug].noindex === true;
   } else {
     // Never echo arbitrary user input into storage: unknown slugs share one bucket.
     slugKey = parsed.kind === 'index' ? '_index' : '_unknown';
     destination = null;
   }
 
-  const headers = {
-    location: destination,
-    'cache-control': 'private, no-store, max-age=0',
-    'referrer-policy': 'no-referrer'
-  };
-  if (noindex) headers['x-robots-tag'] = 'noindex, nofollow';
-
   const response = destination
-    ? new Response(null, { status: 302, headers })
+    ? new Response(null, {
+        status: 302,
+        headers: {
+          location: destination,
+          'cache-control': 'private, no-store, max-age=0',
+          'referrer-policy': 'no-referrer',
+          'x-robots-tag': 'noindex, nofollow'
+        }
+      })
     : await notFoundResponse(request, env);
 
   if (request.method === 'GET' && store) {
